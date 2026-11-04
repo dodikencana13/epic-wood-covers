@@ -31,3 +31,16 @@ Store: https://scrollforge-store.vercel.app
 - Faceless Content Prompt Vault: https://scrollforge.gumroad.com/l/faceless-content-prompts
 
 Launch week code: WAROCT (up to 40% off, first 25 redemptions per tool).
+
+## Gumroad-ready covers
+
+`gumroad-ready/` contains every cover standardized to Gumroad's recommended
+cover spec: **1280 x 720 px, 16:9, 72 DPI, PNG** (originals kept untouched).
+Square covers were fit by height onto a 16:9 canvas with a blurred background
+fill, so no titles, price badges, or artwork are cropped.
+
+To fix covers that show as missing/broken on Gumroad:
+1. Re-upload each product's cover from `gumroad-ready/store/` (Edit product → Cover).
+2. Keep filenames simple — avoid `# $ _ + & ; : %` in cover filenames (Gumroad rejects those).
+3. Covers must be at least 1280x720; thumbnails (optional, square ≥600x600) are separate uploads.
+4. Regenerate anytime with: `python3 tools/fix_covers.py`
