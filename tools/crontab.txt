@@ -1,0 +1,5 @@
+# Scroll Forge Studio - cover watchdog
+# Every hour: make sure every Gumroad product in tools/products.json (and every
+# gumroad.com/l/<slug> link in README.md) has a valid 1280x720 cover in gumroad-ready/.
+# Missing source covers are generated automatically from product metadata.
+0 * * * * cd /home/user/epic-wood-covers && /usr/bin/python3 tools/ensure_covers.py --quiet >> logs/ensure_covers.log 2>&1

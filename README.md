@@ -44,3 +44,26 @@ To fix covers that show as missing/broken on Gumroad:
 2. Keep filenames simple — avoid `# $ _ + & ; : %` in cover filenames (Gumroad rejects those).
 3. Covers must be at least 1280x720; thumbnails (optional, square ≥600x600) are separate uploads.
 4. Regenerate anytime with: `python3 tools/fix_covers.py`
+
+## Cover watchdog (cron job)
+
+So a product can never be posted without a cover image, `tools/ensure_covers.py`
+runs on a cron job (hourly). It:
+
+1. Reads `tools/products.json` **and** every `gumroad.com/l/<slug>` link in this README
+2. If a product has no source cover in `store/`, it **generates a branded cover
+   automatically** from the product's title/price metadata
+3. Rebuilds the `gumroad-ready/` 1280x720 version for anything new or changed
+4. Logs to `logs/ensure_covers.log` (exit code 1 if anything fails)
+
+Install the cron job once on the host machine:
+
+```sh
+sh tools/install_cron.sh        # or add tools/crontab.txt via `crontab -e`
+```
+
+Test it anytime with: `python3 tools/ensure_covers.py`
+
+When you post a new product on Gumroad, just add its link line to this README
+(or an entry in `tools/products.json`) — the next cron run creates and
+formats its cover automatically.
