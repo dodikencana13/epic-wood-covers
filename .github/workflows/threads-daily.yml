@@ -1,0 +1,70 @@
+name: threads-daily
+
+# Posting harian Threads via bridge Vercel (sfs-threads-bridge).
+# Jadwal: 02:00 UTC = 09:00 WIB. Pemicu manual (Run workflow) default = DRY RUN
+# (hanya compose + print, tidak memposting) supaya tidak dobel dengan jadwal.
+# Secret yang dibutuhkan: THREADS_BRIDGE_KEY
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (compose saja, tanpa posting)"
+        type: boolean
+        default: true
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compose and publish
+        env:
+          BRIDGE_URL: https://sfs-threads-bridge.vercel.app/api/threads/post
+          BRIDGE_KEY: ${{ secrets.THREADS_BRIDGE_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          cat > compose.mjs <<'EOF'
+          const THEMES = [
+            "Detail kayu yang bikin orang berhenti scroll",
+            "Dari batang pohon jadi karya di kabinmu",
+            "Bukan stiker. Ini kayu asli.",
+            "Kabin makin ganteng, modal satu panel",
+            "Tekstur alam, finishing rapi",
+            "Panas terik atau hujan deras, tetap aman",
+            "Bikin mobil beda dari yang lain",
+          ];
+          const QUOTES = [
+            ["Orang yang memindahkan gunung memulai dengan membawa batu-batu kecil.", "Confucius"],
+            ["Sukses adalah kemampuan melewati kegagalan demi kegagalan tanpa kehilangan semangat.", "Winston Churchill"],
+            ["Satu ons tindakan lebih berharga dari satu ton teori.", "Friedrich Engels"],
+            ["Jangan menunggu waktu yang tepat. Ciptakan waktu yang tepat.", "George Bernard Shaw"],
+            ["Kegagalan hanyalah kesempatan untuk memulai lagi dengan lebih cerdas.", "Henry Ford"],
+            ["Cara terbaik meramal masa depan adalah dengan menciptakannya.", "Peter Drucker"],
+            ["Kesempatan tidak datang mengetuk. Bangunlah pintunya.", "Milton Berle"],
+          ];
+          const LINK = "https://drive.google.com/file/d/1ZHrU7AwUOTAQTrONCtMGjdKPEfQLeUrU/view?usp=drive_link";
+          const TAGS = "#carwrap #modifikasimobil #wrapstiker #kayujati #epicwoodart #otomotifindonesia #carwrapindonesia";
+          const d = new Date();
+          const doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
+          const [q, a] = QUOTES[doy % QUOTES.length];
+          let text = `${THEMES[doy % THEMES.length]}\n\n\u201C${q}\u201D \u2014 ${a}\n\n${LINK}\n\n${TAGS}`;
+          if (text.length > 500) text = text.slice(0, 497) + "...";
+          if ((process.env.DRY_RUN || "").toLowerCase() === "true") {
+            console.log("DRY_RUN — teks hari ini (" + text.length + " char):");
+            console.log(text);
+            process.exit(0);
+          }
+          if (!process.env.BRIDGE_KEY) { console.error("BRIDGE_KEY kosong — set secret THREADS_BRIDGE_KEY"); process.exit(1); }
+          const r = await fetch(process.env.BRIDGE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-post-key": process.env.BRIDGE_KEY },
+            body: JSON.stringify({ text }),
+          });
+          const j = await r.json().catch(() => ({}));
+          console.log(JSON.stringify(j));
+          if (!r.ok || !j.ok) process.exit(1);
+          console.log("DAILY OK id=" + j.id);
+          EOF
+          node compose.mjs
